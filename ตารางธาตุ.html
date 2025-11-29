@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เกมตารางธาตุ — Periodic Table Quiz</title>
+<style>
+  :root{
+    --bg-0:#0f172a; /* slate-900 */
+    --bg-1:#111827; /* gray-900 */
+    --bg-2:#1f2937; /* gray-800 */
+    --txt:#e5e7eb;  /* gray-200 */
+    --muted:#9ca3af;/* gray-400 */
+    --accent:#22d3ee; /* cyan-400 */
+    --good:#34d399; /* green-400 */
+    --bad:#f87171; /* red-400 */
+    --warn:#fbbf24; /* amber-400 */
+    --card:#0b1220;
+    --shadow: rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--txt);
+    background: radial-gradient(1200px 600px at 20% -10%, #1a2240, #0a0f1f), linear-gradient(180deg, #0b1220, #0a0f1f);
+    background-attachment: fixed;
+  }
+  header{
+    padding:20px 16px 0 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    max-width:1100px;margin:0 auto;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:36px;height:36px;border-radius:10px;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    box-shadow:0 8px 24px var(--shadow);
+  }
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+  main{max-width:1100px;margin:16px auto;padding:0 16px 40px}
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+    border:1px solid rgba(255,255,255,.07);
+    border-radius:16px; padding:18px;
+    box-shadow: 0 10px 30px var(--shadow);
+  }
+  .controls{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:680px){
+    .controls{grid-template-columns:2.2fr 1fr 1fr}
+  }
+  .section-title{font-size:14px;color:var(--muted);margin:0 0 6px}
+  .mode, .settings{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{
+    border:1px solid rgba(255,255,255,.12);
+    background:#0c1426; padding:10px 12px;border-radius:12px;
+    cursor:pointer; user-select:none; transition:.18s transform ease, .18s background ease;
+    font-size:14px; line-height:1;
+  }
+  .pill input{display:none}
+  .pill.active{outline:2px solid var(--accent);background:#0b1a2d}
+  .start{
+    display:flex;gap:10px;align-items:end;justify-content:space-between;flex-wrap:wrap
+  }
+  button{
+    appearance:none;border:none;border-radius:12px;padding:12px 16px;
+    font-weight:700;cursor:pointer; background:var(--accent); color:#0b1220;
+    box-shadow: 0 10px 24px rgba(34,211,238,.28); transition: .18s transform ease, .18s box-shadow ease, .18s opacity ease;
+  }
+  button:active{transform:translateY(1px)}
+  button.ghost{
+    background:transparent;color:var(--txt);border:1px solid rgba(255,255,255,.14);
+    box-shadow:none;
+  }
+  .hud{
+    margin-top:16px; display:grid; gap:12px;
+    grid-template-columns:1fr; align-items:center
+  }
+  @media (min-width:740px){
+    .hud{grid-template-columns:1fr 1fr 1fr}
+  }
+  .meter{
+    height:10px; background:#0b1426;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+    overflow:hidden;
+  }
+  .meter > div{height:100%; background:linear-gradient(90deg, var(--accent), #7c3aed); width:0%}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  .stat{font-size:14px;color:var(--muted)}
+  .stat b{color:var(--txt)}
+  .question{
+    margin-top:18px;
+    font-size:22px; font-weight:800; letter-spacing:.2px;
+    padding:14px 16px;border-radius:14px;
+    background:#0b1426;border:1px solid rgba(255,255,255,.07);
+    min-height:54px; display:flex; align-items:center;justify-content:center;text-align:center
+  }
+  .qa{
+    margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center
+  }
+  input[type="text"], select{
+    background:#0b1426;border:1px solid rgba(255,255,255,.14);
+    color:var(--txt); border-radius:12px; padding:12px 14px; font-size:16px; min-width:240px
+  }
+  .help{color:var(--muted); font-size:13px; margin-top:6px}
+  .feedback{margin-top:10px; min-height:24px; font-weight:700}
+  .ok{color:var(--good)} .no{color:var(--bad)} .warn{color:var(--warn)}
+  .history{margin-top:16px}
+  .history h3{margin:0 0 8px; font-size:14px; color:var(--muted)}
+  .history-list{display:grid; grid-template-columns:1fr; gap:6px}
+  @media (min-width:680px){ .history-list{grid-template-columns:1fr 1fr} }
+  .row{
+    display:flex; justify-content:space-between; gap:12px; align-items:center;
+    background:#0b1426; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:10px 12px; font-size:14px
+  }
+  .row .wrong{color:var(--bad)}
+  .row .right{color:var(--good)}
+  footer{opacity:.7; font-size:12px; text-align:center; margin-top:26px}
+  .ptable-wrap{margin-top:20px}
+  .ptable-wrap h3{margin:0 0 8px; font-size:14px; color:var(--muted)}
+  .ptable{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .ptable-item{
+    min-width:72px;
+    padding:6px 8px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,.12);
+    background:#020617;
+    font-size:11px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+  }
+  .ptable-item .sym{font-size:14px; font-weight:700}
+  .ptable-item .num{font-size:10px; opacity:.8}
+  .ptable-item .name{font-size:10px; color:var(--muted)}
+
+  .tiny{font-size:12px;color:var(--muted)}
+  .toggle{display:flex;align-items:center;gap:8px}
+  .toggle input{transform:scale(1.2)}
+  .select{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .badgelike{
+    border:1px solid rgba(255,255,255,.14); padding:6px 8px;border-radius:10px; font-size:12px; color:var(--muted)
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>เกมตารางธาตุ (Periodic Table Quiz)</h1>
+    </div>
+    <div class="tiny">บันทึกสถิติไว้ในเครื่องของคุณ</div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="controls">
+        <div>
+          <p class="section-title">โหมดเกม</p>
+          <div id="mode" class="mode">
+            <label class="pill active"><input type="radio" name="mode" value="symbol-from-name" checked> ทายสัญลักษณ์ (ชื่อ → สัญลักษณ์)</label>
+            <label class="pill"><input type="radio" name="mode" value="name-from-symbol"> ทายชื่อ (สัญลักษณ์ → ชื่อ)</label>
+            <label class="pill"><input type="radio" name="mode" value="number-from-name"> ทายเลขอะตอม (ชื่อ → เลข)</label>
+            <label class="pill"><input type="radio" name="mode" value="symbol-from-number"> ทายสัญลักษณ์ (เลขอะตอม → สัญลักษณ์)</label>
+            <label class="pill"><input type="radio" name="mode" value="mix"> สุ่มผสม</label>
+          </div>
+        </div>
+        <div>
+          <p class="section-title">ระยะเวลา</p>
+          <div class="select">
+            <select id="duration">
+              <option value="60">60 วินาที</option>
+              <option value="90">90 วินาที</option>
+              <option value="120">120 วินาที</option>
+              <option value="0">โหมดฝึก (ไม่จำกัดเวลา)</option>
+            </select>
+            <span class="badgelike">แนะนำ: 60–90 วินาที</span>
+          </div>
+        </div>
+        <div>
+          <p class="section-title">ตัวเลือก</p>
+          <div class="settings">
+            <label class="toggle">
+              <input type="checkbox" id="strict">
+              <span>โหมดสะกดเข้มงวด</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="latinOnly">
+              <span>ยึดเฉพาะธาตุหลัก (1–36)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="start" style="margin-top:14px">
+        <div class="tiny">เคล็ดลับ: กด <b>Enter</b> เพื่อส่งคำตอบ และกด <b>Tab</b> เพื่อข้าม</div>
+        <div>
+          <button id="btnStart">เริ่มเล่น</button>
+          <button id="btnReset" class="ghost" title="รีเซ็ตสถิติ">รีเซ็ตสถิติ</button>
+        </div>
+      </div>
+
+      <div class="hud" aria-live="polite">
+        <div class="meter" title="เวลาที่เหลือ"><div id="timebar"></div></div>
+        <div class="question" id="question">กด “เริ่มเล่น” เพื่อเริ่มเกม</div>
+        <div class="stats">
+          <div class="stat">คะแนน: <b id="score">0</b></div>
+          <div class="stat">สถิติเดิม: <b id="best">0</b></div>
+          <div class="stat">ชุดต่อเนื่อง: <b id="streak">0</b></div>
+        </div>
+      </div>
+
+      <div class="qa">
+        <input type="text" id="answer" placeholder="พิมพ์คำตอบที่นี่…" autocomplete="off" disabled>
+        <button id="btnSubmit" disabled>ส่งคำตอบ</button>
+        <button id="btnSkip" class="ghost" disabled>ข้าม</button>
+      </div>
+      <div class="help" id="help"></div>
+      <div class="feedback" id="feedback"></div>
+
+      <div class="history" id="historyWrap" hidden>
+        <h3>ทบทวนคำตอบที่พลาด</h3>
+        <div class="history-list" id="history"></div>
+      </div>
+
+            <div class="ptable-wrap" id="ptableWrap" hidden>
+        <h3>ตารางธาตุทั้งหมด</h3>
+        <div class="ptable" id="ptable"></div>
+      </div>
+
+<footer>© 2025 — เล่นออฟไลน์ได้, โค้ดไฟล์เดียว</footer>
+    </section>
+  </main>
+
+<script>
+// ---------- ข้อมูลธาตุ (118 ธาตุ) ----------
+const ELEMENTS = [
+  [1,"H","Hydrogen"],
+  [2,"He","Helium"],
+  [3,"Li","Lithium"],
+  [4,"Be","Beryllium"],
+  [5,"B","Boron"],
+  [6,"C","Carbon"],
+  [7,"N","Nitrogen"],
+  [8,"O","Oxygen"],
+  [9,"F","Fluorine"],
+  [10,"Ne","Neon"],
+  [11,"Na","Sodium"],
+  [12,"Mg","Magnesium"],
+  [13,"Al","Aluminum"],
+  [14,"Si","Silicon"],
+  [15,"P","Phosphorus"],
+  [16,"S","Sulfur"],
+  [17,"Cl","Chlorine"],
+  [18,"Ar","Argon"],
+  [19,"K","Potassium"],
+  [20,"Ca","Calcium"],
+  [21,"Sc","Scandium"],
+  [22,"Ti","Titanium"],
+  [23,"V","Vanadium"],
+  [24,"Cr","Chromium"],
+  [25,"Mn","Manganese"],
+  [26,"Fe","Iron"],
+  [27,"Co","Cobalt"],
+  [28,"Ni","Nickel"],
+  [29,"Cu","Copper"],
+  [30,"Zn","Zinc"],
+  [31,"Ga","Gallium"],
+  [32,"Ge","Germanium"],
+  [33,"As","Arsenic"],
+  [34,"Se","Selenium"],
+  [35,"Br","Bromine"],
+  [36,"Kr","Krypton"],
+  [37,"Rb","Rubidium"],
+  [38,"Sr","Strontium"],
+  [39,"Y","Yttrium"],
+  [40,"Zr","Zirconium"],
+  [41,"Nb","Niobium"],
+  [42,"Mo","Molybdenum"],
+  [43,"Tc","Technetium"],
+  [44,"Ru","Ruthenium"],
+  [45,"Rh","Rhodium"],
+  [46,"Pd","Palladium"],
+  [47,"Ag","Silver"],
+  [48,"Cd","Cadmium"],
+  [49,"In","Indium"],
+  [50,"Sn","Tin"],
+  [51,"Sb","Antimony"],
+  [52,"Te","Tellurium"],
+  [53,"I","Iodine"],
+  [54,"Xe","Xenon"],
+  [55,"Cs","Cesium"],
+  [56,"Ba","Barium"],
+  [57,"La","Lanthanum"],
+  [58,"Ce","Cerium"],
+  [59,"Pr","Praseodymium"],
+  [60,"Nd","Neodymium"],
+  [61,"Pm","Promethium"],
+  [62,"Sm","Samarium"],
+  [63,"Eu","Europium"],
+  [64,"Gd","Gadolinium"],
+  [65,"Tb","Terbium"],
+  [66,"Dy","Dysprosium"],
+  [67,"Ho","Holmium"],
+  [68,"Er","Erbium"],
+  [69,"Tm","Thulium"],
+  [70,"Yb","Ytterbium"],
+  [71,"Lu","Lutetium"],
+  [72,"Hf","Hafnium"],
+  [73,"Ta","Tantalum"],
+  [74,"W","Tungsten"],
+  [75,"Re","Rhenium"],
+  [76,"Os","Osmium"],
+  [77,"Ir","Iridium"],
+  [78,"Pt","Platinum"],
+  [79,"Au","Gold"],
+  [80,"Hg","Mercury"],
+  [81,"Tl","Thallium"],
+  [82,"Pb","Lead"],
+  [83,"Bi","Bismuth"],
+  [84,"Po","Polonium"],
+  [85,"At","Astatine"],
+  [86,"Rn","Radon"],
+  [87,"Fr","Francium"],
+  [88,"Ra","Radium"],
+  [89,"Ac","Actinium"],
+  [90,"Th","Thorium"],
+  [91,"Pa","Protactinium"],
+  [92,"U","Uranium"],
+  [93,"Np","Neptunium"],
+  [94,"Pu","Plutonium"],
+  [95,"Am","Americium"],
+  [96,"Cm","Curium"],
+  [97,"Bk","Berkelium"],
+  [98,"Cf","Californium"],
+  [99,"Es","Einsteinium"],
+  [100,"Fm","Fermium"],
+  [101,"Md","Mendelevium"],
+  [102,"No","Nobelium"],
+  [103,"Lr","Lawrencium"],
+  [104,"Rf","Rutherfordium"],
+  [105,"Db","Dubnium"],
+  [106,"Sg","Seaborgium"],
+  [107,"Bh","Bohrium"],
+  [108,"Hs","Hassium"],
+  [109,"Mt","Meitnerium"],
+  [110,"Ds","Darmstadtium"],
+  [111,"Rg","Roentgenium"],
+  [112,"Cn","Copernicium"],
+  [113,"Nh","Nihonium"],
+  [114,"Fl","Flerovium"],
+  [115,"Mc","Moscovium"],
+  [116,"Lv","Livermorium"],
+  [117,"Ts","Tennessine"],
+  [118,"Og","Oganesson"]
+].map(([Z,S,N])=>({Z,S,N}));
+
+// aliases สำหรับคำตอบชื่อธาตุที่สะกดต่างกัน
+const NAME_ALIASES = {
+  "aluminium":"aluminum",
+  "caesium":"cesium",
+  "sulphur":"sulfur",
+  "aes":"cesium" // กันพิมพ์ผิดเล็กน้อย
+};
+
+// aliases สำหรับชื่อธาตุภาษาไทย -> ชื่ออังกฤษมาตรฐาน
+const TH_NAME_ALIASES = {
+  "ไฮโดรเจน": "hydrogen",
+  "ฮีเลียม": "helium",
+  "ลิเทียม": "lithium",
+  "เบริลเลียม": "beryllium",
+  "โบรอน": "boron",
+  "คาร์บอน": "carbon",
+  "ไนโตรเจน": "nitrogen",
+  "ออกซิเจน": "oxygen",
+  "ฟลูออรีน": "fluorine",
+  "นีออน": "neon",
+  "โซเดียม": "sodium",
+  "แมกนีเซียม": "magnesium",
+  "อะลูมิเนียม": "aluminum",
+  "ซิลิกอน": "silicon",
+  "ฟอสฟอรัส": "phosphorus",
+  "กำมะถัน": "sulfur",
+  "คลอรีน": "chlorine",
+  "อาร์กอน": "argon"
+  // TODO: เพิ่มชื่อธาตุภาษาไทยอื่นๆ ตามต้องการ
+};
+
+// ---------- ยูทิลิตี้ ----------
+const $ = (q)=>document.querySelector(q);
+const $$ = (q)=>[...document.querySelectorAll(q)];
+const choice = (arr)=>arr[Math.floor(Math.random()*arr.length)];
+const shuffle = (arr)=>arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+
+function normalizeName(s){
+  s = (s||"").toLowerCase().trim();
+  // แปลงชื่อภาษาไทยเป็นชื่ออังกฤษมาตรฐานก่อน
+  if (TH_NAME_ALIASES[s]) return TH_NAME_ALIASES[s];
+  // จากนั้นลองเช็ค alias ภาษาอังกฤษ
+  if (NAME_ALIASES[s]) return NAME_ALIASES[s];
+  return s;
+}
+function normalizeSymbol(s){ return (s||"").trim(); }
+function normalizeNumber(s){ return String(parseInt(s,10)||""); }
+
+// Levenshtein สำหรับโหมดไม่เข้มงวด (อนุโลมสะกดผิดเล็กน้อย)
+function levenshtein(a,b){
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const m = Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=0;j<b.length+1;j++) m[0][j]=j;
+  for(let i=1;i<=a.length;i++){
+    for(let j=1;j<=b.length;j++){
+      const cost = a[i-1]===b[j-1]?0:1;
+      m[i][j]=Math.min(m[i-1][j]+1, m[i][j-1]+1, m[i-1][j-1]+cost);
+    }
+  }
+  return m[a.length][b.length];
+}
+function nameMatches(input, target, strict){
+  const a = normalizeName(input);
+  const b = normalizeName(target);
+  if(a===b) return true;
+  if(strict) return false;
+  // ยอมความผิด 1 ตัวอักษร เมื่อคำยาว >= 5
+  if(b.length>=5 && levenshtein(a,b)<=1) return true;
+  return false;
+}
+
+
+function renderPeriodicTable(){
+  const wrap = $("#ptable");
+  if(!wrap) return;
+  wrap.innerHTML = "";
+  ELEMENTS.forEach(el => {
+    const div = document.createElement("div");
+    div.className = "ptable-item";
+    div.innerHTML = `
+      <span class="num">Z=${el.Z}</span>
+      <span class="sym">${el.S}</span>
+      <span class="name">${el.N}</span>
+    `;
+    wrap.appendChild(div);
+  });
+}
+// ---------- สถานะเกม ----------
+const state = {
+  running:false,
+  mode:"symbol-from-name",
+  duration:60,
+  strict:false,
+  latinOnly:false,
+  t0:0, timeLeft:0, timer:null,
+  score:0, best:0, streak:0,
+  current:null, // {el, type}
+  history:[] // {q, your, ans, ok}
+};
+
+// ---------- โหลด/บันทึกสถิติ ----------
+function keyFor(mode){ return "ptq.best."+mode; }
+function loadBest(){
+  const modes = ["symbol-from-name","name-from-symbol","number-from-name","symbol-from-number","mix"];
+  modes.forEach(m=>{
+    const v = parseInt(localStorage.getItem(keyFor(m))||"0",10);
+    if(m===state.mode) state.best=v;
+  });
+}
+function saveBest(){
+  localStorage.setItem(keyFor(state.mode), String(state.best));
+}
+
+// ---------- UI helper ----------
+function setModeUI(){
+  $$("#mode .pill").forEach(lbl=>{
+    lbl.classList.toggle("active", lbl.querySelector("input").value===state.mode);
+  });
+  $("#best").textContent = state.best;
+}
+function setRunningUI(running){
+  $("#answer").disabled = !running;
+  $("#btnSubmit").disabled = !running;
+  $("#btnSkip").disabled = !running;
+  $("#btnStart").disabled = running;
+  if(running){
+    $("#answer").focus();
+  }
+}
+
+function setQuestion(text){ $("#question").textContent = text; }
+function setFeedback(html){ $("#feedback").innerHTML = html; }
+function pushHistory(row){
+  state.history.unshift(row);
+  const box = $("#history");
+  $("#historyWrap").hidden = state.history.length===0;
+  const div = document.createElement("div");
+  div.className="row";
+  div.innerHTML = `<div>${row.q}</div><div>${ row.ok ? `<span class="right">${row.ans}</span>` : `<span class="wrong">${row.your||"—"}</span> → <b>${row.ans}</b>`}</div>`;
+  box.prepend(div);
+}
+function updateStats(){
+  $("#score").textContent = state.score;
+  $("#streak").textContent = state.streak;
+  $("#best").textContent = state.best;
+}
+function setHelp(text){ $("#help").textContent = text || ""; }
+
+// ---------- สร้างคำถาม ----------
+function pool(){
+  const arr = state.latinOnly ? ELEMENTS.filter(e=>e.Z<=36) : ELEMENTS;
+  return arr;
+}
+function nextQuestion(){
+  const el = choice(pool());
+  let type = state.mode;
+  if(type==="mix"){
+    type = choice(["symbol-from-name","name-from-symbol","number-from-name","symbol-from-number"]);
+  }
+  state.current = {el, type};
+  let q="";
+  if(type==="symbol-from-name"){
+    q = `สัญลักษณ์ของ “${el.N}” คืออะไร?`;
+    setHelp("พิมพ์เช่น: H, He, Na …");
+  }else if(type==="name-from-symbol"){
+    q = `ธาตุสัญลักษณ์ “${el.S}” มีชื่อว่าอะไร?`;
+    setHelp("ตอบได้ทั้งภาษาอังกฤษหรือไทย เช่น Hydrogen หรือ ไฮโดรเจน");
+  }else if(type==="number-from-name"){
+    q = `เลขอะตอมของ “${el.N}” คือเท่าไร?`;
+    setHelp("ตัวอย่างคำตอบ: 1, 8, 26 …");
+  }else if(type==="symbol-from-number"){
+    q = `ธาตุเลขอะตอม ${el.Z} มีสัญลักษณ์ว่าอะไร?`;
+    setHelp("ตัวอย่างคำตอบ: H, O, Fe …");
+  }
+  setQuestion(q);
+  setFeedback("");
+  $("#answer").value="";
+}
+
+// ---------- ตรวจคำตอบ ----------
+function checkAnswer(){
+  if(!state.running || !state.current) return;
+  const input = $("#answer").value;
+  const {el, type} = state.current;
+  let ok=false, correct="", asked="";
+  if(type==="symbol-from-name"){
+    ok = normalizeSymbol(input).toLowerCase() === el.S.toLowerCase();
+    correct = el.S; asked = el.N;
+  }else if(type==="name-from-symbol"){
+    ok = nameMatches(input, el.N, state.strict);
+    correct = el.N; asked = el.S;
+  }else if(type==="number-from-name"){
+    ok = normalizeNumber(input) === String(el.Z);
+    correct = el.Z; asked = el.N;
+  }else if(type==="symbol-from-number"){
+    ok = normalizeSymbol(input).toLowerCase() === el.S.toLowerCase();
+    correct = el.S; asked = el.Z;
+  }
+
+  if(ok){
+    state.streak += 1;
+    const gain = 10 + Math.min(20, state.streak*2); // โบนัสตามสตรีค
+    state.score += gain;
+    setFeedback(`<span class="ok">ถูกต้อง!</span> +${gain} คะแนน`);
+  }else{
+    state.streak = 0;
+    setFeedback(`<span class="no">ยังไม่ใช่</span> คำตอบที่ถูกคือ <b>${correct}</b>`);
+  }
+  pushHistory({ q: $("#question").textContent, your: input.trim(), ans: String(correct), ok });
+  if(state.score > state.best){
+    state.best = state.score;
+    saveBest();
+  }
+  updateStats();
+  nextQuestion();
+}
+
+// ---------- เวลา ----------
+function tick(){
+  if(state.duration===0){ // โหมดฝึก
+    $("#timebar").style.width = "100%";
+    return;
+  }
+  const elapsed = (Date.now() - state.t0) / 1000;
+  state.timeLeft = Math.max(0, state.duration - elapsed);
+  const pct = Math.max(0, Math.min(1, state.timeLeft / state.duration));
+  $("#timebar").style.width = (pct*100) + "%";
+  if(state.timeLeft<=0){
+    endGame();
+  }
+}
+
+// ---------- เริ่ม/จบเกม ----------
+function startGame(){
+  state.running = true;
+  state.score = 0; state.streak = 0; state.history = [];
+  $("#history").innerHTML="";
+  $("#historyWrap").hidden = true;
+  const pWrap = $("#ptableWrap"); if(pWrap) pWrap.hidden = true;
+  updateStats();
+  setRunningUI(true);
+  nextQuestion();
+  if(state.duration>0){ state.t0 = Date.now(); }
+  clearInterval(state.timer);
+  state.timer = setInterval(tick, 100);
+  tick();
+}
+function endGame(){
+  state.running = false;
+  clearInterval(state.timer);
+  setRunningUI(false);
+  const msg = state.duration===0
+    ? `จบโหมดฝึก — คะแนนรวม <b>${state.score}</b>`
+    : `หมดเวลา! คุณได้ <b>${state.score}</b> คะแนน`;
+  setFeedback(`<span class="warn">${msg}</span>`);
+  setQuestion("กด “เริ่มเล่น” เพื่อเริ่มรอบใหม่ หรือเปลี่ยนโหมด/ตัวเลือกแล้วลองอีกครั้ง");
+  // แสดงตารางธาตุหลังจบเกม
+  const pWrap = $("#ptableWrap");
+  if(pWrap){
+    renderPeriodicTable();
+    pWrap.hidden = false;
+  }
+}
+
+// ---------- เหตุการณ์ UI ----------
+$("#btnStart").addEventListener("click", startGame);
+$("#btnSubmit").addEventListener("click", checkAnswer);
+$("#btnSkip").addEventListener("click", nextQuestion);
+$("#btnReset").addEventListener("click", ()=>{
+  ["symbol-from-name","name-from-symbol","number-from-name","symbol-from-number","mix"].forEach(m=>localStorage.removeItem(keyFor(m)));
+  state.best=0; updateStats();
+  setFeedback('<span class="warn">รีเซ็ตสถิติเรียบร้อย</span>');
+});
+
+$("#answer").addEventListener("keydown", (e)=>{
+  if(e.key==="Enter"){ checkAnswer(); }
+  else if(e.key==="Tab"){ e.preventDefault(); nextQuestion(); }
+});
+
+$("#mode").addEventListener("change",(e)=>{
+  if(e.target.name==="mode"){
+    state.mode = e.target.value;
+    loadBest(); setModeUI();
+  }
+});
+$("#duration").addEventListener("change", e=>{
+  state.duration = parseInt(e.target.value,10) || 0;
+});
+$("#strict").addEventListener("change", e=> state.strict = e.target.checked);
+$("#latinOnly").addEventListener("change", e=> state.latinOnly = e.target.checked);
+
+// ---------- เริ่มต้น ----------
+(function init(){
+  state.duration = parseInt($("#duration").value,10);
+  state.strict = $("#strict").checked;
+  state.latinOnly = $("#latinOnly").checked;
+  loadBest(); setModeUI(); setRunningUI(false);
+})();
+</script>
+</body>
+</html>
